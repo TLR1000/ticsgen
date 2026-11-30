@@ -1,0 +1,10 @@
+# Real tics files contain an employee id, a name and booking comments.
+# Never commit them: only the fictitious files under examples/ are allowed.
+*.W[0-9][0-9]
+!examples/*.W[0-9][0-9]
+!examples/generated/**/*.W[0-9][0-9]
+
+out/
+__pycache__/
+*.pyc
+_site/

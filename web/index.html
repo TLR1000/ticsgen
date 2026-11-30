@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tics generator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f5fbf'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2530; --muted: #5b6676; --line: #d5dae1; --panel: #f4f6f9;
+    --accent: #1f5fbf; --accent-fg: #ffffff; --err-bg: #fdecec; --err-fg: #8a1f1f; --note-bg: #fff7e0; --note-fg: #6b4e00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12161c; --fg: #e6e9ee; --muted: #9aa5b4; --line: #2c3440; --panel: #1b212a;
+      --accent: #6aa3ff; --accent-fg: #0b1220; --err-bg: #3a1c1c; --err-fg: #ffb4b4; --note-bg: #3a2f10; --note-fg: #ffd98a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 16px 3rem; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
+  p { margin: .5rem 0; }
+  .muted { color: var(--muted); }
+  .lang button { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: .25rem; }
+  .lang button[aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
+  form { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+  label { display: block; font-weight: 600; margin: .75rem 0 .25rem; }
+  label:first-of-type { margin-top: 0; }
+  input[type=file], input[type=date] { width: 100%; font: inherit; padding: .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+  button.primary { margin-top: 1rem; font: inherit; font-weight: 600; padding: .6rem 1.2rem; border: 0; border-radius: 6px; background: var(--accent); color: var(--accent-fg); cursor: pointer; }
+  button.primary:disabled { opacity: .5; cursor: not-allowed; }
+  #status { margin-top: .75rem; min-height: 1.5rem; }
+  .box { border-radius: 6px; padding: .6rem .8rem; margin-top: .75rem; white-space: pre-wrap; }
+  .err { background: var(--err-bg); color: var(--err-fg); }
+  .note { background: var(--note-bg); color: var(--note-fg); }
+  ul.files { list-style: none; margin: .5rem 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
+  ul.files li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; padding: .6rem .8rem; border-top: 1px solid var(--line); }
+  ul.files li:first-child { border-top: 0; }
+  ul.files .meta { color: var(--muted); font-size: .9rem; }
+  ul.files a { color: var(--accent); font-weight: 600; }
+  code { font-family: ui-monospace, Consolas, monospace; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 data-i18n="title"></h1>
+      <p class="muted" data-i18n="subtitle"></p>
+    </div>
+    <div class="lang" role="group" aria-label="Language / Taal">
+      <button type="button" data-lang="nl" aria-pressed="true">NL</button> |
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <p data-i18n="privacy"></p>
+
+  <form id="form">
+    <label for="file" data-i18n="fileLabel"></label>
+    <input id="file" type="file" required>
+    <label for="end" data-i18n="endLabel"></label>
+    <input id="end" type="date" required>
+    <button class="primary" id="go" type="submit" disabled data-i18n="generate"></button>
+    <div id="status" role="status" aria-live="polite"></div>
+  </form>
+
+  <div id="error" class="box err" role="alert" hidden></div>
+
+  <section id="result" hidden>
+    <h2 data-i18n="resultTitle"></h2>
+    <p class="muted" id="templateInfo"></p>
+    <div id="notes"></div>
+    <ul class="files" id="files"></ul>
+    <p class="box note" data-i18n="disclaimer"></p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+"use strict";
+
+const T = {
+  nl: {
+    title: "Tics generator",
+    subtitle: "Maak de ontbrekende wekelijkse ticsbestanden op basis van je laatste bestand.",
+    privacy: "Je bestand wordt niet geüpload: alles draait in je eigen browser en verlaat je computer niet.",
+    fileLabel: "Je laatste ticsbestand (bijv. 01234567.W10)",
+    endLabel: "Genereer t/m de week waarin deze datum valt",
+    generate: "Genereer",
+    loading: "Python wordt geladen (eenmalig, ongeveer 10 MB)…",
+    ready: "Klaar voor gebruik.",
+    loadFailed: "Python kon niet worden geladen. Controleer je internetverbinding of dat cdn.jsdelivr.net bereikbaar is.",
+    working: "Bezig met genereren…",
+    resultTitle: "Gegenereerde bestanden",
+    template: "Template",
+    period: "periode",
+    download: "Download",
+    holiday: "feestdag",
+    noteTitle: "Let op",
+    disclaimer: "De bestanden zijn een projectie van je laatste bestand volgens vaste regels (8 uur per werkdag, feestdagen op 9015, enz.), geen vastlegging van gewerkte uren. Controleer ze voordat je ze indient.",
+    noFile: "Kies eerst een bestand.",
+    readFailed: "Het bestand kon niet worden gelezen.",
+    holidays: {"New Year's Day": "Nieuwjaarsdag", "Easter Monday": "Tweede paasdag", "King's Day": "Koningsdag", "Liberation Day": "Bevrijdingsdag", "Ascension Day": "Hemelvaartsdag", "Whit Monday": "Tweede pinksterdag", "Christmas Day": "Eerste kerstdag", "Boxing Day": "Tweede kerstdag"},
+  },
+  en: {
+    title: "Tics generator",
+    subtitle: "Create the missing weekly tics files from your latest file.",
+    privacy: "Your file is not uploaded: everything runs in your own browser and never leaves your computer.",
+    fileLabel: "Your latest tics file (e.g. 01234567.W10)",
+    endLabel: "Generate up to the week containing this date",
+    generate: "Generate",
+    loading: "Loading Python (one time, about 10 MB)…",
+    ready: "Ready.",
+    loadFailed: "Python could not be loaded. Check your internet connection or whether cdn.jsdelivr.net is reachable.",
+    working: "Generating…",
+    resultTitle: "Generated files",
+    template: "Template",
+    period: "period",
+    download: "Download",
+    holiday: "public holiday",
+    noteTitle: "Note",
+    disclaimer: "The files are a projection of your latest file under fixed rules (8 hours per working day, public holidays on 9015, etc.), not a record of hours worked. Review them before submitting.",
+    noFile: "Choose a file first.",
+    readFailed: "The file could not be read.",
+    holidays: {},
+  },
+};
+
+let lang = (navigator.language || "nl").toLowerCase().startsWith("nl") ? "nl" : "en";
+let pyRun = null;           // Python function web_api.run, once loaded
+let busy = false;
+let lastResult = null;
+const $ = (id) => document.getElementById(id);
+const t = (key) => T[lang][key];
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  if (!pyRun) setStatus(t("loading")); else if (!busy) setStatus(t("ready"));
+  if (lastResult) renderResult(lastResult);
+}
+
+function setStatus(text) { $("status").textContent = text; }
+function showError(text) { const e = $("error"); e.textContent = text; e.hidden = !text; }
+
+function fmtDate(iso) { const [y, m, d] = iso.split("-"); return `${d}-${m}-${y}`; }
+
+// uploaded bytes -> text with one character per byte (Latin-1), what the Python side expects
+function bytesToText(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return out;
+}
+function textToBytes(text) {
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i) & 0xff;
+  return bytes;
+}
+
+function renderResult(r) {
+  $("result").hidden = false;
+  $("templateInfo").textContent =
+    `${t("template")}: ${r.template.name} (${fmtDate(r.template.start)} – ${fmtDate(r.template.end)})`;
+  const notes = $("notes");
+  notes.replaceChildren();
+  r.notes.forEach((n) => {
+    const d = document.createElement("div");
+    d.className = "box note";
+    d.textContent = `${t("noteTitle")}: ${n}`;
+    notes.appendChild(d);
+  });
+  const list = $("files");
+  list.replaceChildren();
+  r.files.forEach((f) => {
+    const li = document.createElement("li");
+    const left = document.createElement("div");
+    const name = document.createElement("code");
+    name.textContent = f.name;
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const hol = f.holidays.map((h) => `${t("holiday")} ${fmtDate(h.date)} (${T[lang].holidays[h.name] || h.name})`);
+    meta.textContent = [`${f.year} · ${t("period")} ${fmtDate(f.start)} – ${fmtDate(f.end)}`].concat(hol).join(" · ");
+    left.append(name, meta);
+    const a = document.createElement("a");
+    a.textContent = t("download");
+    a.download = f.name;
+    a.href = URL.createObjectURL(new Blob([textToBytes(f.content)], { type: "application/octet-stream" }));
+    a.setAttribute("aria-label", `${t("download")} ${f.name}`);
+    li.append(left, a);
+    list.appendChild(li);
+  });
+}
+
+async function init() {
+  setStatus(t("loading"));
+  try {
+    const py = await loadPyodide();
+    for (const file of ["tics_gen.py", "web_api.py"]) {
+      const resp = await fetch(file);
+      if (!resp.ok) throw new Error(file + ": " + resp.status);
+      py.FS.writeFile("/home/pyodide/" + file, await resp.text());
+    }
+    py.runPython("import sys; sys.path.insert(0, '/home/pyodide')");
+    pyRun = py.pyimport("web_api").run;
+    $("go").disabled = false;
+    setStatus(t("ready"));
+  } catch (err) {
+    console.error(err);
+    setStatus("");
+    showError(t("loadFailed"));
+  }
+}
+
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  if (!pyRun || busy) return;
+  showError("");
+  const file = $("file").files[0];
+  if (!file) { showError(t("noFile")); return; }
+  busy = true; $("go").disabled = true; setStatus(t("working"));
+  try {
+    let content;
+    try { content = bytesToText(new Uint8Array(await file.arrayBuffer())); }
+    catch (e) { showError(t("readFailed")); return; }
+    const r = JSON.parse(pyRun(content, file.name, $("end").value));
+    if (!r.ok) { showError(r.error); $("result").hidden = true; lastResult = null; return; }
+    lastResult = r;
+    renderResult(r);
+  } finally {
+    busy = false; $("go").disabled = false; setStatus(t("ready"));
+  }
+});
+
+document.querySelectorAll(".lang button").forEach((b) =>
+  b.addEventListener("click", () => { lang = b.dataset.lang; applyLang(); }));
+
+applyLang();
+init();
+</script>
+</body>
+</html>

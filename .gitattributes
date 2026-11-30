@@ -1,0 +1,2 @@
+# Tics files must keep their exact bytes (CRLF line endings): never convert them.
+*.W[0-9][0-9] -text
