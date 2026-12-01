@@ -91,5 +91,6 @@ name, the comment field and project numbers may be confidential.
 
 ## Note
 
-The output is a projection of the template, not a record of hours actually worked. Review the
-generated files before submitting them.
+The output is a projection of the template, not a record of hours actually worked. I'm obliged to say:
+Check them before you send them. But of course that's not necessary, because this is of course only for
+generating test data. Or something.

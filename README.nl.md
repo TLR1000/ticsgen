@@ -91,5 +91,6 @@ id en naam kunnen ook het opmerkingenveld en de projectnummers vertrouwelijk zij
 
 ## Let op
 
-De uitvoer is een projectie van de template, geen vastlegging van daadwerkelijk gewerkte uren. Controleer de
-gegenereerde bestanden voordat je ze indient.
+De uitvoer is een projectie van de template, geen vastlegging van daadwerkelijk gewerkte uren. Ik moet nu
+natuurlijk zeggen: Controleer ze voordat je ze verstuurt. Maar dat is natuurlijk niet nodig want dit is natuurlijk
+alleen voor het genereren van testdata. Ofzo.
