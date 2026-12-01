@@ -24,6 +24,8 @@
   h2 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
   p { margin: .5rem 0; }
   .muted { color: var(--muted); }
+  .privacy { font-size: .875rem; font-weight: 400; }
+  .lang { white-space: nowrap; flex-shrink: 0; }
   .lang button { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: .25rem; }
   .lang button[aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
   form { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; margin-top: 1rem; }
@@ -58,7 +60,7 @@
     </div>
   </header>
 
-  <p data-i18n="privacy"></p>
+  <p class="muted privacy" data-i18n="privacy"></p>
 
   <form id="form">
     <label for="file" data-i18n="fileLabel"></label>
@@ -87,13 +89,13 @@
 const T = {
   nl: {
     title: "Tics generator",
-    subtitle: "Maak de ontbrekende wekelijkse ticsbestanden op basis van je laatste bestand.",
-    privacy: "Je bestand wordt niet geüpload: alles draait in je eigen browser en verlaat je computer niet.",
+    subtitle: "Genereer de wekelijkse ticsbestanden tot en met een gekozen einddatum op basis van je laatste bestand. Je kunt je ticsfiles namelijk vooruit insturen.",
+    privacy: "(Privacy note: Je bestand wordt niet geüpload naar een server: alles draait in je eigen browser en verlaat je computer niet.)",
     fileLabel: "Je laatste ticsbestand (bijv. 01234567.W10)",
     endLabel: "Genereer t/m de week waarin deze datum valt",
     generate: "Genereer",
     loading: "Python wordt geladen (eenmalig, ongeveer 10 MB)…",
-    ready: "Klaar voor gebruik.",
+    ready: "",
     loadFailed: "Python kon niet worden geladen. Controleer je internetverbinding of dat cdn.jsdelivr.net bereikbaar is.",
     working: "Bezig met genereren…",
     resultTitle: "Gegenereerde bestanden",
@@ -109,13 +111,13 @@ const T = {
   },
   en: {
     title: "Tics generator",
-    subtitle: "Create the missing weekly tics files from your latest file.",
-    privacy: "Your file is not uploaded: everything runs in your own browser and never leaves your computer.",
+    subtitle: "Generate the weekly tics files up to and including a chosen end date, based on your latest file. You can submit your tics files in advance.",
+    privacy: "(Privacy note: Your file is not uploaded to a server: everything runs in your own browser and never leaves your computer.)",
     fileLabel: "Your latest tics file (e.g. 01234567.W10)",
     endLabel: "Generate up to the week containing this date",
     generate: "Generate",
     loading: "Loading Python (one time, about 10 MB)…",
-    ready: "Ready.",
+    ready: "",
     loadFailed: "Python could not be loaded. Check your internet connection or whether cdn.jsdelivr.net is reachable.",
     working: "Generating…",
     resultTitle: "Generated files",
